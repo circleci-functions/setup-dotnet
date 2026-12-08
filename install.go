@@ -71,7 +71,10 @@ func (c *installCmd) Run(ctx context.Context, client *sdk.Client) error {
 	if err != nil {
 		return err
 	}
-	return c.finish(ctx, client, pl, root, wd)
+	if err := c.finish(ctx, client, pl, root, wd); err != nil {
+		return err
+	}
+	return setOutputs(ctx, client, installed{Version: selectedSDK(root, wd), Path: root})
 }
 
 // plan is what Run decided before installing anything.
