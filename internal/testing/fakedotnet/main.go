@@ -1,7 +1,8 @@
 // Command fakedotnet stands in for the dotnet host in tests. It answers the
 // queries setup-dotnet makes from the .NET root it sits in, records every
 // call in $FAKEDOTNET_LOG, and writes $FAKEDOTNET_TRX as dotnet test's
-// results. Installed as circleci, it splits tests by node index.
+// results. $FAKEDOTNET_WORKLOAD_EXIT is the exit status of dotnet workload.
+// Installed as circleci, it splits tests by node index.
 package main
 
 import (
@@ -42,6 +43,9 @@ func dotnet(root string, args []string) int {
 		version(root)
 	case len(args) > 0 && args[0] == "test":
 		return test(args)
+	case len(args) > 0 && args[0] == "workload":
+		code, _ := strconv.Atoi(os.Getenv("FAKEDOTNET_WORKLOAD_EXIT"))
+		return code
 	default:
 		project(args)
 	}

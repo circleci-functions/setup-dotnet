@@ -296,6 +296,16 @@ func TestInstall_SetsOutputs(t *testing.T) {
 	assert.DeepEqual(t, j.sandbox.Cache.Outputs(), map[string]any{"version": "10.0.402", "path": j.root()})
 }
 
+func TestInstall_SetsOutputsWhenWorkloadsFail(t *testing.T) {
+	rel := standardReleases(t)
+	j := newJob(t)
+
+	out, err := j.run(map[string]string{"FAKEDOTNET_WORKLOAD_EXIT": "1"}, "--metadata-url", rel.metadataURL(), "--no-cache", "--dotnet-version", "10.0.x", "--workloads", "wasm-tools")
+	assert.Assert(t, err != nil, out)
+	assert.Assert(t, slices.Contains(j.calls(), "dotnet workload update"), "%v", j.calls())
+	assert.DeepEqual(t, j.sandbox.Cache.Outputs(), map[string]any{"version": "10.0.402", "path": j.root()})
+}
+
 func TestInstall_OutputVersionFollowsGlobalJSON(t *testing.T) {
 	rel := standardReleases(t)
 	j := newJob(t)
