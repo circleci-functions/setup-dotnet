@@ -286,3 +286,54 @@ func TestInstall_InvalidInput(t *testing.T) {
 		})
 	}
 }
+
+func TestInstall_SetsOutputs(t *testing.T) {
+	rel := standardReleases(t)
+	j := newJob(t)
+
+	out, err := j.run(nil, "--metadata-url", rel.metadataURL(), "--no-cache", "--dotnet-version", "8.0\n10.0.x")
+	assert.NilError(t, err, out)
+	assert.DeepEqual(t, j.sandbox.Cache.Outputs(), map[string]any{"version": "10.0.402", "path": j.root()})
+}
+
+func TestInstall_SetsOutputsWhenWorkloadsFail(t *testing.T) {
+	rel := standardReleases(t)
+	j := newJob(t)
+
+	out, err := j.run(map[string]string{"FAKEDOTNET_WORKLOAD_EXIT": "1"}, "--metadata-url", rel.metadataURL(), "--no-cache", "--dotnet-version", "10.0.x", "--workloads", "wasm-tools")
+	assert.Assert(t, err != nil, out)
+	assert.Assert(t, slices.Contains(j.calls(), "dotnet workload update"), "%v", j.calls())
+	assert.DeepEqual(t, j.sandbox.Cache.Outputs(), map[string]any{"version": "10.0.402", "path": j.root()})
+}
+
+func TestInstall_OutputVersionFollowsGlobalJSON(t *testing.T) {
+	rel := standardReleases(t)
+	j := newJob(t)
+	j.write("global.json", `{"sdk":{"version":"8.0.426"}}`)
+
+	out, err := j.run(map[string]string{"FAKEDOTNET_VERSION": "8.0.426"}, "--metadata-url", rel.metadataURL(), "--no-cache", "--dotnet-version", "10.0.x")
+	assert.NilError(t, err, out)
+	assert.DeepEqual(t, sdks(t, j.root()), []string{"10.0.402", "8.0.426"})
+	assert.Equal(t, j.sandbox.Cache.Outputs()["version"], "8.0.426")
+}
+
+func TestInstall_OutputsTheDotnetOnPath(t *testing.T) {
+	rel := standardReleases(t)
+	j := newJob(t)
+	root := j.putDotnetOnPath("9.0.100")
+
+	out, err := j.run(nil, "--metadata-url", rel.metadataURL(), "--no-cache")
+	assert.NilError(t, err, out)
+	assert.DeepEqual(t, j.sandbox.Cache.Outputs(), map[string]any{"version": "9.0.100", "path": root})
+}
+
+func TestRestoreAndTest_SetNoOutputs(t *testing.T) {
+	j := newJob(t)
+	j.putDotnetOnPath("10.0.402")
+
+	for _, cmd := range []string{"restore", "test"} {
+		out, err := j.run(nil, cmd)
+		assert.NilError(t, err, out)
+	}
+	assert.DeepEqual(t, j.sandbox.Cache.Outputs(), map[string]any{})
+}

@@ -97,6 +97,31 @@ When the installation holds a newer SDK than the one asked for, which happens
 when installing next to an existing .NET, `dotnet` uses the newest unless a
 `global.json` says otherwise. setup-dotnet warns when that is the case.
 
+## Outputs
+
+`setup-dotnet` sets these for later steps in the job. `setup-dotnet/restore`
+and `setup-dotnet/test` set none.
+
+| Output | Type | Set by | Holds |
+|---|---|---|---|
+| `version` | string | `setup-dotnet` | The exact SDK version `dotnet` uses in the working directory, such as `8.0.404`, not the version asked for. Not set when no SDK is installed, as with only `runtime-version` |
+| `path` | string | `setup-dotnet` | The directory .NET is installed in, which is also `DOTNET_ROOT` |
+
+With several SDKs installed, `version` is the one `dotnet` picks in the working
+directory: what a `global.json` selects, else the newest. Asking for `8.0.x` or
+`latest` doesn't say what you got, so `version` is useful in a cache key:
+
+```yaml
+- setup-dotnet:
+    id: dotnet
+    with:
+      dotnet-version: "8.0.x"
+- restore_cache:
+    keys:
+      - build-{{ arch }}-dotnet-${{ steps.dotnet.outputs.version }}-{{ checksum "MyApp.csproj" }}
+      - build-{{ arch }}-dotnet-${{ steps.dotnet.outputs.version }}-
+```
+
 ## NuGet
 
 ### Caching

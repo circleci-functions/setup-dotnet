@@ -29,7 +29,7 @@ func run(ctx context.Context, client *sdk.Client) error {
 		kong.Name("setup-dotnet"),
 		kong.Description("Set up .NET in a CircleCI job: install SDKs and runtimes, cache NuGet packages, restore and test."),
 		kong.UsageOnError(),
-		functionyaml.Embed(),
+		functionyaml.Embed(outputs...),
 	)
 	kCtx.BindTo(ctx, (*context.Context)(nil))
 	kCtx.Bind(client)

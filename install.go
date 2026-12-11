@@ -71,6 +71,12 @@ func (c *installCmd) Run(ctx context.Context, client *sdk.Client) error {
 	if err != nil {
 		return err
 	}
+	if err := c.putOnPath(root, pl.existing, pl.platform, pl.crossArch); err != nil {
+		return err
+	}
+	if err := setOutputs(ctx, client, installed{Version: selectedSDK(root, wd), Path: root}); err != nil {
+		return err
+	}
 	return c.finish(ctx, client, pl, root, wd)
 }
 
@@ -107,11 +113,9 @@ func (c *installCmd) plan(wd string) (plan, error) {
 	return pl, nil
 }
 
-// finish puts root's dotnet on PATH and sets up what needs an SDK there.
+// finish sets up what needs an SDK in root. It runs after the outputs are
+// set, so a failure here leaves the installed .NET with its outputs.
 func (c *installCmd) finish(ctx context.Context, client *sdk.Client, pl plan, root, wd string) error {
-	if err := c.putOnPath(root, pl.existing, pl.platform, pl.crossArch); err != nil {
-		return err
-	}
 	if pl.sdkRequested {
 		checkSelectedSDK(root, wd, pl.wants)
 	}
